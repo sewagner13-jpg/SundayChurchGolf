@@ -8,10 +8,9 @@ import { HandicapPlayerScoreDetails, HandicapStrokeCard } from "@/components/han
 import { ConfirmModal, Modal } from "@/components/modal";
 import { SundayChurchHoleGamesGrid } from "@/components/sunday-church-hole-games-grid";
 import { SundayChurchSimonSaysGrid } from "@/components/sunday-church-simon-says-grid";
-import {
-  getPlayerScores,
-  upsertPlayerScoresForHole,
-} from "@/actions/player-scores";
+import { getPlayerScores, upsertPlayerScoresForHole } from "@/actions/player-scores";
+import { PiratesParStandings } from "@/components/pirates-par-standings";
+import { PIRATES_PAR_FORMAT_ID } from "@/lib/pirates-par";
 import {
   acknowledgeImportantMessage,
   getRoundChat,
@@ -3795,6 +3794,7 @@ export default function LiveScoringPage({
             onClick={() => setShowLiveLeaderboard(false)}
           />
           <div className="relative bg-white rounded-lg shadow-xl p-4 max-w-md w-full mx-4 max-h-[80vh] overflow-y-auto">
+            {formatDefinition?.id === PIRATES_PAR_FORMAT_ID && <PiratesParStandings roundId={id} />}
             <div className="flex items-start justify-between gap-4">
               <div>
                 <h2 className="text-lg font-bold">{liveLeaderboard.title}</h2>

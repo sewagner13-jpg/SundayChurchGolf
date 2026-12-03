@@ -10,6 +10,7 @@ const navItems = [
   { href: "/courses", label: "Courses" },
   { href: "/formats", label: "Formats" },
   { href: "/leaderboard", label: "Leaderboard" },
+  { href: "/trips", label: "Trips" },
 ];
 
 export function Nav() {

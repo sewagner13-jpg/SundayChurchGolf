@@ -24,10 +24,8 @@ import {
   findTopPayingTeams,
   TeamScore,
 } from "@/lib/scoring-engine";
-import {
-  computeDriveMinimumStatus,
-  getEligibleDriveMinimumHoleNumbers,
-} from "@/lib/format-scoring";
+import { computeDriveMinimumStatus, getEligibleDriveMinimumHoleNumbers } from "@/lib/format-scoring";
+import { PIRATES_PAR_FORMAT_ID, finishPiratesParRound } from "@/lib/pirates-par.server";
 import {
   SUNDAY_CHURCH_HOLE_GAMES_FORMAT_ID,
   calculateSundayChurchHoleGameResults,
@@ -440,6 +438,7 @@ export async function finishRound(roundId: string) {
       throw new Error("All teams must have 18 completed holes before finishing");
     }
 
+    if (formatDefinition.id === PIRATES_PAR_FORMAT_ID) return finishPiratesParRound(roundId);
     if (formatDefinition.id === "irish_golf_6_6_6") {
       const segmentSummaries = computeIrishGolfSegmentSummaries(
         round.teams.map((team) => ({

@@ -6,11 +6,8 @@ import { Decimal } from "@prisma/client/runtime/library";
 import { Prisma } from "@prisma/client";
 import { RoundStatus, VisibilityMode, BlindRevealMode } from "@prisma/client";
 import { validateEvenTeams } from "@/lib/scoring-engine";
-import {
-  getActivePar3Contests,
-  getPar3ContestConfig,
-  getPar3ContestParticipantIds,
-} from "@/lib/par3-contests";
+import { getActivePar3Contests, getPar3ContestConfig, getPar3ContestParticipantIds } from "@/lib/par3-contests";
+import { PIRATES_PAR_FORMAT_ID, getMaxPlayersForFormat, isSeasonStatsExcludedFormat, validatePiratesParConfig } from "@/lib/pirates-par";
 import {
   SUNDAY_CHURCH_HOLE_GAMES_FORMAT_ID,
   validateSundayChurchHoleGamesConfig,
@@ -32,7 +29,6 @@ import {
 import { getPar3ContestTotalPotDecimal } from "@/lib/par3-contests.server";
 import { getTeamDisplayLabel } from "@/lib/team-labels";
 
-const MAX_PLAYERS_PER_ROUND = 12;
 const MIN_PLAYERS_PER_ROUND = 2;
 
 export interface CreateRoundData {
@@ -364,8 +360,8 @@ export async function deleteRound(id: string) {
     throw new Error("Cannot delete a round that is currently LIVE. Finish it first.");
   }
 
-  // If FINISHED, we need to reverse the season stats
-  if (round.status === "FINISHED") {
+  // If FINISHED, we need to reverse the season stats (trip formats never wrote any)
+  if (round.status === "FINISHED" && !isSeasonStatsExcludedFormat(round.formatId)) {
     const year = round.date.getFullYear();
 
     for (const rp of round.roundPlayers) {
@@ -430,7 +426,7 @@ export async function reopenRound(id: string, unlockCode: string) {
   // Reverse the season stats that were added when the round was finished
   const year = round.date.getFullYear();
 
-  for (const rp of round.roundPlayers) {
+  for (const rp of isSeasonStatsExcludedFormat(round.formatId) ? [] : round.roundPlayers) {
     const stat = await prisma.seasonPlayerStat.findUnique({
       where: { year_playerId: { year, playerId: rp.playerId } },
     });
@@ -565,8 +561,8 @@ export async function setRoundPlayers(id: string, playerIds: string[]) {
   if (playerIds.length < MIN_PLAYERS_PER_ROUND) {
     throw new Error(`Minimum ${MIN_PLAYERS_PER_ROUND} players required`);
   }
-  if (playerIds.length > MAX_PLAYERS_PER_ROUND) {
-    throw new Error(`Maximum ${MAX_PLAYERS_PER_ROUND} players allowed`);
+  if (playerIds.length > getMaxPlayersForFormat(round.formatId)) {
+    throw new Error(`Maximum ${getMaxPlayersForFormat(round.formatId)} players allowed`);
   }
   if (
     round.formatId === CROSS_FOURSOME_66618_FORMAT_ID &&
@@ -637,6 +633,8 @@ export async function startRound(id: string, startingHole: 1 | 10) {
     (round.formatConfig as Record<string, unknown> | undefined) ?? undefined,
     round.roundPlayers.map((roundPlayer) => roundPlayer.playerId)
   );
+  const piratesParErrors = round.formatId === PIRATES_PAR_FORMAT_ID ? validatePiratesParConfig(round.formatConfig as Record<string, unknown> | null, round.roundPlayers.map((rp) => rp.playerId)) : [];
+  if (piratesParErrors.length > 0) throw new Error(piratesParErrors[0]);
 
   if (round.formatId === CROSS_FOURSOME_66618_FORMAT_ID) {
     if (

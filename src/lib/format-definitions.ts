@@ -117,6 +117,19 @@ export const FORMAT_DEFINITIONS: FormatDefinition[] = [
     requiresDriveTracking: false,
   },
   {
+    id: 'pirates_par',
+    name: "Pirate's Par Trip Game",
+    shortLabel: 'Pirate',
+    gameDescription: "Multi-day trip game. Everyone plays their own ball. Daily team net (team gross minus team handicap) pays 1st and 2nd. Scratch skins: lowest gross wins a hole outright if par or better. Each player inherits their team's net every day; lowest trip total wins.",
+    formatCategory: 'stroke',
+    defaultTeamSize: 4,
+    supportedTeamSizes: [2, 3, 4, 5],
+    configOptions: [],
+    requiresIndividualScores: true,
+    requiresDesignatedPlayer: false,
+    requiresDriveTracking: false,
+  },
+  {
     id: 'scramble_rotating_drives',
     name: 'Scramble with Rotating Drives',
     shortLabel: 'RotDrive',
@@ -578,17 +591,4 @@ export const IRISH_GOLF_ELIGIBLE_SEGMENT_FORMATS = [
 ]
 
 /** IDs for formats that can be used as Nassau front/back formats */
-export const NASSAU_ELIGIBLE_SEGMENT_FORMATS = [
-  'captains_choice',
-  'one_best_ball_of_four',
-  'two_best_balls_of_four',
-  'three_best_balls_of_four',
-  'lone_ranger',
-  'money_ball',
-  'cha_cha_cha',
-  'shamble_team',
-  'chicago_points_team',
-  'train_game',
-  'scramble_rotating_drives',
-  'step_aside_scramble',
-]
+export const NASSAU_ELIGIBLE_SEGMENT_FORMATS = [...IRISH_GOLF_ELIGIBLE_SEGMENT_FORMATS]
