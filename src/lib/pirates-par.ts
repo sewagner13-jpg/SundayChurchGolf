@@ -68,6 +68,23 @@ function toNumberArray(value: unknown, fallback: number[]): number[] {
   return parsed.every((entry) => entry !== null) ? (parsed as number[]) : [...fallback];
 }
 
+const DEFAULT_MAX_PLAYERS_PER_ROUND = 12;
+const PIRATES_PAR_MAX_PLAYERS = 24;
+
+export function getMaxPlayersForFormat(formatId: string | null | undefined): number {
+  return formatId === PIRATES_PAR_FORMAT_ID ? PIRATES_PAR_MAX_PLAYERS : DEFAULT_MAX_PLAYERS_PER_ROUND;
+}
+
+/** Trip money is tracked on its own leaderboard, not in Sunday season stats. */
+export function isSeasonStatsExcludedFormat(formatId: string | null | undefined): boolean {
+  return formatId === PIRATES_PAR_FORMAT_ID;
+}
+
+/** Rounds belong to the same trip when the year and trip name match. */
+export function getTripKey(date: Date, tripName: string): string {
+  return `${date.getUTCFullYear()}:${tripName.trim().toLowerCase()}`;
+}
+
 export function getPiratesParConfig(
   formatConfig: Record<string, unknown> | null | undefined
 ): PiratesParConfig {
@@ -442,74 +459,4 @@ export function calculatePiratesParPlayerPayouts(
   }
 
   return new Map([...cents.entries()].map(([playerId, amount]) => [playerId, fromCents(amount)]));
-}
-
-// ---------------------------------------------------------------------------
-// Trip standings
-// ---------------------------------------------------------------------------
-
-export interface TripDayInput {
-  dayNumber: number;
-  finished: boolean;
-  teams: Array<{ playerIds: string[]; net: number | null }>;
-}
-
-export interface TripStandingLine {
-  playerId: string;
-  dayNets: Record<number, number | null>;
-  total: number;
-  daysPlayed: number;
-  place: number | null;
-  tiedWith: number;
-  prize: number;
-}
-
-export function computeTripStandings(
-  days: TripDayInput[],
-  tripPrizes: number[],
-  totalDays: number
-): { standings: TripStandingLine[]; isFinal: boolean } {
-  const lines = new Map<string, TripStandingLine>();
-  for (const day of days) {
-    for (const team of day.teams) {
-      for (const playerId of team.playerIds) {
-        const line = lines.get(playerId) ?? {
-          playerId,
-          dayNets: {},
-          total: 0,
-          daysPlayed: 0,
-          place: null,
-          tiedWith: 0,
-          prize: 0,
-        };
-        line.dayNets[day.dayNumber] = team.net;
-        if (team.net !== null) {
-          line.total += team.net;
-          line.daysPlayed += 1;
-        }
-        lines.set(playerId, line);
-      }
-    }
-  }
-
-  const finishedDays = new Set(days.filter((day) => day.finished).map((day) => day.dayNumber));
-  const isFinal = finishedDays.size >= totalDays;
-  const maxDays = Math.max(0, ...[...lines.values()].map((line) => line.daysPlayed));
-  const ranked = [...lines.values()].filter((line) => line.daysPlayed === maxDays && maxDays > 0);
-  const awards = awardPlaces(
-    ranked.map((line) => ({ id: line.playerId, score: line.total })),
-    isFinal ? tripPrizes : []
-  );
-  for (const award of awards) {
-    const line = lines.get(award.id);
-    if (!line) continue;
-    line.place = award.place;
-    line.tiedWith = award.tiedWith;
-    line.prize = fromCents(award.prizeCents);
-  }
-
-  const standings = [...lines.values()].sort(
-    (a, b) => b.daysPlayed - a.daysPlayed || a.total - b.total || a.playerId.localeCompare(b.playerId)
-  );
-  return { standings, isFinal };
 }

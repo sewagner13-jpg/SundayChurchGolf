@@ -5,13 +5,13 @@ import {
   awardPlaces,
   calculatePiratesParPlayerPayouts,
   computePiratesParDay,
-  computeTripStandings,
   getPiratesParConfig,
   getSkinsCarryIn,
   splitCents,
   validatePiratesParConfig,
   type PiratesParConfig,
 } from "@/lib/pirates-par";
+import { computeTripStandings } from "@/lib/pirates-par-trip";
 
 const PARS: Record<number, number> = Object.fromEntries(
   Array.from({ length: 18 }, (_, index) => [index + 1, index % 3 === 0 ? 3 : 4])

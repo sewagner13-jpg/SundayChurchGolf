@@ -3,18 +3,13 @@
 import { prisma } from "@/lib/db";
 import { Decimal } from "@prisma/client/runtime/library";
 import { revalidatePath } from "next/cache";
-import {
-  computeFormatScore,
-  getIrishGolfSegmentFormatId,
-  getMinimumScoresRequired,
-  getNassauSegmentFormatId,
-  type PlayerInput,
-} from "@/lib/format-scoring";
+import { computeFormatScore, getIrishGolfSegmentFormatId, getMinimumScoresRequired, getNassauSegmentFormatId, type PlayerInput } from "@/lib/format-scoring";
+import { PIRATES_PAR_FORMAT_ID } from "@/lib/pirates-par";
 
 async function getCountedScoreUsageByPlayer(year: number) {
   const rounds = await prisma.round.findMany({
     where: {
-      status: "FINISHED",
+      status: "FINISHED", formatId: { not: PIRATES_PAR_FORMAT_ID },
       date: {
         gte: new Date(`${year}-01-01`),
         lt: new Date(`${year + 1}-01-01`),
@@ -171,7 +166,7 @@ export async function getPlayerSeasonDetail(playerId: string, year: number) {
     where: {
       playerId,
       round: {
-        status: "FINISHED",
+        status: "FINISHED", formatId: { not: PIRATES_PAR_FORMAT_ID },
         date: {
           gte: new Date(`${year}-01-01`),
           lt: new Date(`${year + 1}-01-01`),
@@ -223,7 +218,7 @@ export async function rebuildSeasonStats(year: number) {
   // Get all FINISHED rounds for the year
   const rounds = await prisma.round.findMany({
     where: {
-      status: "FINISHED",
+      status: "FINISHED", formatId: { not: PIRATES_PAR_FORMAT_ID },
       date: {
         gte: new Date(`${year}-01-01`),
         lt: new Date(`${year + 1}-01-01`),
@@ -365,7 +360,7 @@ export async function getAvailableYears() {
 export async function getTeamCombinationStats(year: number) {
   const rounds = await prisma.round.findMany({
     where: {
-      status: "FINISHED",
+      status: "FINISHED", formatId: { not: PIRATES_PAR_FORMAT_ID },
       date: {
         gte: new Date(`${year}-01-01`),
         lt: new Date(`${year + 1}-01-01`),
@@ -432,7 +427,7 @@ export async function getTeamCombinationStats(year: number) {
 export async function getPairCombinationStats(year: number) {
   const rounds = await prisma.round.findMany({
     where: {
-      status: "FINISHED",
+      status: "FINISHED", formatId: { not: PIRATES_PAR_FORMAT_ID },
       date: {
         gte: new Date(`${year}-01-01`),
         lt: new Date(`${year + 1}-01-01`),

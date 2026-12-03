@@ -20,10 +20,9 @@ import { SundayChurchSimonSaysGrid } from "@/components/sunday-church-simon-says
 import { CombinedScoreboardModal, type CombinedScoreboardData } from "@/components/combined-scoreboard-modal";
 import { SundayChurchYellowBallScoring } from "@/components/sunday-church-yellow-ball-scoring";
 import { SundayChurchYellowBallGrid } from "@/components/sunday-church-yellow-ball-grid";
-import {
-  getPlayerScores,
-  upsertPlayerScoresForHole,
-} from "@/actions/player-scores";
+import { getPlayerScores, upsertPlayerScoresForHole } from "@/actions/player-scores";
+import { PiratesParStandings } from "@/components/pirates-par-standings";
+import { PIRATES_PAR_FORMAT_ID } from "@/lib/pirates-par";
 import {
   acknowledgeImportantMessage,
   getRoundChat,
@@ -3668,6 +3667,7 @@ export default function LiveScoringPage({
             onClick={() => setShowLiveLeaderboard(false)}
           />
           <div className={`relative bg-white rounded-lg shadow-xl p-4 w-full mx-4 max-h-[80vh] overflow-y-auto ${isYellowBallRound ? "max-w-6xl" : "max-w-md"}`}>
+            {formatDefinition?.id === PIRATES_PAR_FORMAT_ID && <PiratesParStandings roundId={id} />}
             <div className="flex items-start justify-between gap-4">
               <div>
                 <h2 className="text-lg font-bold">{liveLeaderboard.title}</h2>

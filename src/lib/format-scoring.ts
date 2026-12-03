@@ -236,14 +236,8 @@ export function computeShamble(
   countMode: "count_best_1" | "count_best_2" | "count_best_3" | "count_all"
 ): ScoringResult {
   const drivePlayer = players.find((player) => player.driveSelected);
-  const count =
-    countMode === "count_best_1"
-      ? 1
-      : countMode === "count_best_2"
-      ? 2
-      : countMode === "count_best_3"
-      ? 3
-      : players.length;
+  const fixedCounts: Record<string, number> = { count_best_1: 1, count_best_2: 2, count_best_3: 3 };
+  const count = fixedCounts[countMode] ?? players.length;
   const counted = rankedValidScores(players).slice(0, count);
   return {
     teamGrossScore:
@@ -668,6 +662,8 @@ export function computeFormatScore(
           | "count_all") ?? "count_best_2";
       return computeShamble(players, countMode);
     }
+    case "pirates_par":
+      return computeShamble(players, "count_all");
     case "train_game":
       return computeTrainGame(players);
     case "vegas":

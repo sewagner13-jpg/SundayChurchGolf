@@ -13,13 +13,9 @@ import { SundayChurchSimonSaysGrid } from "@/components/sunday-church-simon-says
 import { CrossFoursome66618Setup } from "@/components/cross-foursome-66618-setup";
 import { CrossThreesome666Setup } from "@/components/cross-threesome-666-setup";
 import { SundayChurchYellowBallSetup } from "@/components/sunday-church-yellow-ball-setup";
-import {
-  getRound,
-  setRoundPlayers,
-  startRound,
-  deleteRound,
-  updateRoundDraft,
-} from "@/actions/rounds";
+import { getRound, setRoundPlayers, startRound, deleteRound, updateRoundDraft } from "@/actions/rounds";
+import { PiratesParSetup } from "@/components/pirates-par-setup";
+import { PIRATES_PAR_FORMAT_ID, getMaxPlayersForFormat } from "@/lib/pirates-par";
 import { generateTeams, swapTeamMembers, getTeamsWithMissingHandicaps, lockTeams, unlockTeams, getTeamLockStatus, getTeammateHistoryForRound, setCrossFoursome66618Assignments, setCrossThreesome666Assignments } from "@/actions/teams";
 import {
   PAR3_CONTEST_TYPE_OPTIONS,
@@ -467,8 +463,8 @@ export default function RoundSetupPage({
         );
         return;
       }
-      if (newSelected.size >= 12) {
-        setError("Maximum 12 players allowed");
+      if (newSelected.size >= getMaxPlayersForFormat(round?.formatId)) {
+        setError(`Maximum ${getMaxPlayersForFormat(round?.formatId)} players allowed`);
         return;
       }
       newSelected.add(playerId);
@@ -665,6 +661,7 @@ export default function RoundSetupPage({
   const isCrossThreesomeRound = currentRound.formatId === CROSS_THREESOME_666_FORMAT_ID;
   const isCrossGroupRound = isCrossFoursomeRound || isCrossThreesomeRound;
   const isYellowBallRound = currentRound.formatId === SUNDAY_CHURCH_YELLOW_BALL_SKINS_FORMAT_ID;
+  const isPiratesParRound = currentRound.formatId === PIRATES_PAR_FORMAT_ID;
   const crossGroupPlayerCount = isCrossThreesomeRound ? 6 : 8;
   const crossGroupName = isCrossThreesomeRound
     ? "Cross-Threesome 6-6-6"
@@ -1201,7 +1198,7 @@ export default function RoundSetupPage({
           <Card>
             <CardHeader>
               Select Players ({selectedPlayerIds.size}/
-              {isCrossGroupRound ? crossGroupPlayerCount : "12"})
+              {isCrossGroupRound ? crossGroupPlayerCount : getMaxPlayersForFormat(currentRound.formatId)})
             </CardHeader>
             <CardContent>
               {isCrossGroupRound && (
@@ -1296,8 +1293,8 @@ export default function RoundSetupPage({
             </Card>
           )}
 
-          {/* Team Generation Options */}
-          {!hasTeams && !isCrossGroupRound && (
+          {!isLocked && isPiratesParRound && <PiratesParSetup roundId={id} players={crossFoursomePlayers} formatConfig={currentRound.formatConfig} hasTeams={hasTeams} onSaved={loadData} />}
+          {!hasTeams && !isCrossGroupRound && !isPiratesParRound && (
               <Card>
                 <CardHeader>Team Settings</CardHeader>
                 <CardContent className="space-y-4">
@@ -1458,7 +1455,7 @@ export default function RoundSetupPage({
                     : `${round.teams.length} teams of ${round.teamSize}`}
                 </span>
                 <div className="flex gap-2">
-                  {!isLocked && !isCrossGroupRound && (
+                  {!isLocked && !isCrossGroupRound && !isPiratesParRound && (
                     <>
                       <Button
                         variant={swapMode ? "danger" : "secondary"}

@@ -35,10 +35,8 @@ import {
 } from "@/lib/par3-contests";
 import { computePar3PlayerBonuses } from "@/lib/payout-breakdown";
 import { getTeamDisplayLabel } from "@/lib/team-labels";
-import {
-  CROSS_FOURSOME_66618_FORMAT_ID,
-  computeCrossFoursome66618GameSummaries,
-} from "@/lib/cross-foursome-66618";
+import { CROSS_FOURSOME_66618_FORMAT_ID, computeCrossFoursome66618GameSummaries } from "@/lib/cross-foursome-66618";
+import { PiratesParStandings } from "@/components/pirates-par-standings";
 import {
   CROSS_THREESOME_666_FORMAT_ID,
   computeCrossThreesome666GameSummaries,
@@ -1106,6 +1104,7 @@ export default function RoundSummaryPage({
         </Card>
       )}
 
+      {formatDef?.id === "pirates_par" && <PiratesParStandings roundId={round.id} />}
       {isCrossGroupFormat && crossFoursomeSummaries.length > 0 && (
         <Card>
           <CardHeader>
