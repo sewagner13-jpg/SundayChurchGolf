@@ -37,3 +37,15 @@ test("closest to pin: winners outside the round and disabled contests pay nothin
   const uneven = computeCtp(config([3, 6, 12].map((holeNumber) => ({ holeNumber, winnerPlayerId: "eddie" }))), 100, ["eddie"]);
   assert.deepEqual(uneven.holes.map((hole) => hole.value), [25, 25, 25, 0]);
 });
+
+test("closest to pin: uneven pots keep every cent, extra cents to the earliest holes", () => {
+  const three = {
+    par3Contest: {
+      enabled: true,
+      holes: [3, 6, 12].map((holeNumber) => ({ holeNumber, contestType: "CLOSEST_TO_PIN", payoutTarget: "PLAYER" })),
+      results: [3, 6, 12].map((holeNumber) => ({ holeNumber, winnerPlayerId: "eddie" })),
+    },
+  };
+  const ctp = computeCtp(three, 160, ["eddie"]);
+  assert.deepEqual(ctp.holes.map((hole) => hole.value), [53.34, 53.33, 53.33]);
+});

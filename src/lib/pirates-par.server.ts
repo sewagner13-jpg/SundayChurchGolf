@@ -118,8 +118,15 @@ export interface PiratesParRoundView {
   ctp: CtpResult;
 }
 
-export async function loadPiratesParRoundView(roundId: string): Promise<PiratesParRoundView | null> {
-  const rounds = await findPiratesParRounds();
+export async function loadPiratesParRoundView(
+  roundId: string,
+  formatConfigOverride?: Record<string, unknown>
+): Promise<PiratesParRoundView | null> {
+  const rounds = (await findPiratesParRounds()).map((candidate) =>
+    formatConfigOverride && candidate.id === roundId
+      ? { ...candidate, formatConfig: formatConfigOverride as typeof candidate.formatConfig }
+      : candidate
+  );
   const round = rounds.find((candidate) => candidate.id === roundId);
   if (!round) return null;
   const tripRounds = rounds.filter((candidate) => tripKeyOf(candidate) === tripKeyOf(round));
@@ -233,13 +240,17 @@ export async function savePiratesParCtpResults(roundId: string, results: Par3Hol
     winnerPlayerId: result.winnerPlayerId && roundPlayerIds.has(result.winnerPlayerId) ? result.winnerPlayerId : null,
     payoutTarget: "PLAYER" as const,
   }));
-  await prisma.round.update({
-    where: { id: roundId },
-    data: { formatConfig: { ...formatConfig, par3Contest: { ...par3, results: cleaned } } as unknown as Prisma.InputJsonValue },
-  });
-  const view = await loadPiratesParRoundView(roundId);
+  const nextConfig = { ...formatConfig, par3Contest: { ...par3, results: cleaned } };
+  // Compute from the new winners in memory, then save winners and payouts together.
+  const view = await loadPiratesParRoundView(roundId, nextConfig);
   if (!view) throw new Error("Pirate's Par round not found");
-  await prisma.$transaction(async (tx) => writeDayPayouts(tx, round.teams, view));
+  await prisma.$transaction(async (tx) => {
+    await tx.round.update({
+      where: { id: roundId },
+      data: { formatConfig: nextConfig as unknown as Prisma.InputJsonValue },
+    });
+    await writeDayPayouts(tx, round.teams, view);
+  });
   for (const path of [`/rounds/${roundId}/summary`, `/rounds/${roundId}/final-payouts`, "/trips"]) {
     revalidatePath(path);
   }
