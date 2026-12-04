@@ -52,6 +52,8 @@ export function PiratesParStandingsView({ view }: { view: PiratesParRoundView })
     .slice(0, 5);
   const wonSkins = day.skins.filter((skin) => skin.status === "won");
   const holesLeft = day.skins.filter((skin) => skin.status === "incomplete").length;
+  const netWon = view.netSkins.skins.filter((skin) => skin.status === "won");
+  const netOpen = view.netSkins.skins.filter((skin) => skin.status === "incomplete").length;
   const paid = Object.entries(view.payouts)
     .filter(([, amount]) => amount > 0)
     .sort(([, a], [, b]) => b - a);
@@ -127,6 +129,28 @@ export function PiratesParStandingsView({ view }: { view: PiratesParRoundView })
         )}
         {holesLeft > 0 && wonSkins.length > 0 && (
           <p className="mt-1 text-xs text-slate-400">Skin values settle when all {day.skins.length} holes are in ({holesLeft} open).</p>
+        )}
+      </div>
+
+      <div data-testid="pirates-par-net-skins">
+        <p className="mb-2 text-sm font-semibold text-amber-300">
+          Net skins · {money(view.netSkins.pot)} donated pot
+        </p>
+        {netWon.length === 0 ? (
+          <p className="text-sm text-slate-400">
+            {netOpen > 0 ? `No net skins yet · ${netOpen} holes still open` : "No net skins today"}
+          </p>
+        ) : (
+          <ul className="space-y-1 text-sm">
+            {netWon.map((skin) => (
+              <li key={skin.holeNumber} className="flex justify-between rounded bg-slate-800 px-3 py-1.5">
+                <span>Hole {skin.holeNumber} · {name(skin.winnerPlayerId as string)}</span>
+                <span className="text-slate-300">
+                  {skin.winnerGross}{skin.winnerStrokes > 0 ? ` − ${skin.winnerStrokes}` : ""} = {skin.lowNet} · {netOpen > 0 ? "…" : money(skin.value)}
+                </span>
+              </li>
+            ))}
+          </ul>
         )}
       </div>
 

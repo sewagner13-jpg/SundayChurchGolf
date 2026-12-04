@@ -13,6 +13,7 @@ import {
   type PiratesParDayResult,
 } from "@/lib/pirates-par";
 import { computeTripStandings } from "@/lib/pirates-par-trip";
+import { addNetSkinsPayouts, computeNetSkins, type NetSkinsResult } from "@/lib/pirates-par-net-skins";
 
 export { PIRATES_PAR_FORMAT_ID };
 
@@ -57,6 +58,20 @@ function computeRoundDay(round: PiratesParRound, skinsCarryIn: number): PiratesP
   });
 }
 
+function computeRoundNetSkins(round: PiratesParRound, config: PiratesParConfig): NetSkinsResult {
+  return computeNetSkins({
+    playerIds: round.teams.flatMap((team) => team.roundPlayers.map((roundPlayer) => roundPlayer.playerId)),
+    playerScores: round.playerScores.map((score) => ({
+      playerId: score.playerId,
+      holeNumber: score.holeNumber,
+      grossScore: score.grossScore,
+    })),
+    handicapRanks: Object.fromEntries(round.course.holes.map((hole) => [hole.holeNumber, hole.handicapRank])),
+    handicaps: config.handicaps,
+    pot: config.netSkinsPot,
+  });
+}
+
 function playerNames(rounds: PiratesParRound[]): Record<string, string> {
   const names: Record<string, string> = {};
   for (const round of rounds) {
@@ -96,6 +111,7 @@ export interface PiratesParRoundView {
   names: Record<string, string>;
   payouts: Record<string, number>;
   skinsCarryIn: number;
+  netSkins: NetSkinsResult;
 }
 
 export async function loadPiratesParRoundView(roundId: string): Promise<PiratesParRoundView | null> {
@@ -106,9 +122,11 @@ export async function loadPiratesParRoundView(roundId: string): Promise<PiratesP
   const config = getPiratesParConfig(asConfigRecord(round.formatConfig));
   const skinsCarryIn = carryInFor(round, tripRounds);
   const day = computeRoundDay(round, skinsCarryIn);
-  const payouts = calculatePiratesParPlayerPayouts(day, {
-    refundIfNoSkins: config.dayNumber >= config.totalDays,
-  });
+  const netSkins = computeRoundNetSkins(round, config);
+  const payouts = addNetSkinsPayouts(
+    calculatePiratesParPlayerPayouts(day, { refundIfNoSkins: config.dayNumber >= config.totalDays }),
+    netSkins
+  );
   return {
     roundId: round.id,
     status: round.status,
@@ -117,6 +135,7 @@ export async function loadPiratesParRoundView(roundId: string): Promise<PiratesP
     names: playerNames([round]),
     payouts: Object.fromEntries(payouts),
     skinsCarryIn,
+    netSkins,
   };
 }
 

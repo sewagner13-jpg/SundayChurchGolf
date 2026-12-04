@@ -53,6 +53,7 @@ test("Pirate's Par standings show team net places, low net, and scratch skins", 
   for (const [hole, winner] of [[3, "Tony"], [4, "Tony"], [5, "Tony"], [7, "Dave"], [12, "Ross"], [15, "Al"]] as const) {
     await expect(standings.getByText(`Hole ${hole} · ${winner}`, { exact: true })).toBeVisible();
   }
+  await expect(standings.getByTestId("pirates-par-net-skins")).toContainText("Net skins · $125 donated pot");
   await expect(standings.getByText("Projected day payouts")).toBeVisible();
 });
 

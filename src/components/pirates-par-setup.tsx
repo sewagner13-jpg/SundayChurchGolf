@@ -43,6 +43,7 @@ const MONEY_FIELDS: Array<{ label: string; get: (c: PiratesParConfig) => number;
   { label: "Team 1st", get: (c) => c.teamPrizes[0] ?? 0, set: (c, v) => ({ ...c, teamPrizes: [v, c.teamPrizes[1] ?? 0] }) },
   { label: "Team 2nd", get: (c) => c.teamPrizes[1] ?? 0, set: (c, v) => ({ ...c, teamPrizes: [c.teamPrizes[0] ?? 0, v] }) },
   { label: "Skins pot", get: (c) => c.skinsPot, set: (c, v) => ({ ...c, skinsPot: v }) },
+  { label: "Net skins (donated)", get: (c) => c.netSkinsPot, set: (c, v) => ({ ...c, netSkinsPot: v }) },
   { label: "Trip 1st", get: (c) => c.tripPrizes[0] ?? 0, set: (c, v) => ({ ...c, tripPrizes: [v, c.tripPrizes[1] ?? 0, c.tripPrizes[2] ?? 0] }) },
   { label: "Trip 2nd", get: (c) => c.tripPrizes[1] ?? 0, set: (c, v) => ({ ...c, tripPrizes: [c.tripPrizes[0] ?? 0, v, c.tripPrizes[2] ?? 0] }) },
   { label: "Trip 3rd", get: (c) => c.tripPrizes[2] ?? 0, set: (c, v) => ({ ...c, tripPrizes: [c.tripPrizes[0] ?? 0, c.tripPrizes[1] ?? 0, v] }) },
@@ -165,7 +166,7 @@ export function PiratesParSetup({
 
       <details className="rounded border border-amber-200 bg-white p-3 text-sm">
         <summary className="cursor-pointer font-medium text-gray-800">
-          Money: team ${config.teamPrizes[0] ?? 0}/${config.teamPrizes[1] ?? 0}, skins ${config.skinsPot}, trip $
+          Money: team ${config.teamPrizes[0] ?? 0}/${config.teamPrizes[1] ?? 0}, skins ${config.skinsPot}, net skins ${config.netSkinsPot}, trip $
           {config.tripPrizes.join("/$")}
         </summary>
         <div className="mt-3 grid grid-cols-2 gap-3 sm:grid-cols-3">

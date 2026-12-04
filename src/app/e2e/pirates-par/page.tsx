@@ -6,6 +6,7 @@ import {
   computePiratesParDay,
   getPiratesParConfig,
 } from "@/lib/pirates-par";
+import { addNetSkinsPayouts, computeNetSkins } from "@/lib/pirates-par-net-skins";
 
 // Sea Island Day 1 lineup from the trip sheet.
 const LINEUP: Array<[string, number, number]> = [
@@ -42,14 +43,22 @@ function buildStandingsView() {
     })
   );
   const day = computePiratesParDay({ config, teams, playerScores, holePars: PARS });
+  const netSkins = computeNetSkins({
+    playerIds: ids,
+    playerScores,
+    handicapRanks: Object.fromEntries(Object.keys(PARS).map((hole) => [Number(hole), Number(hole)])),
+    handicaps: config.handicaps,
+    pot: config.netSkinsPot,
+  });
   return {
     roundId: "fixture",
     status: "LIVE",
     config,
     day,
     names: Object.fromEntries(LINEUP.map(([name]) => [name.toLowerCase(), name])),
-    payouts: Object.fromEntries(calculatePiratesParPlayerPayouts(day, { refundIfNoSkins: false })),
+    payouts: Object.fromEntries(addNetSkinsPayouts(calculatePiratesParPlayerPayouts(day, { refundIfNoSkins: false }), netSkins)),
     skinsCarryIn: 0,
+    netSkins,
   };
 }
 
