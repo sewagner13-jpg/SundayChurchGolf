@@ -4,6 +4,7 @@ import { Prisma } from "@prisma/client";
 import { Decimal } from "@prisma/client/runtime/library";
 import { revalidatePath } from "next/cache";
 import { prisma } from "@/lib/db";
+import { PIRATES_PAR_FORMAT_ID, savePiratesParCtpResults } from "@/lib/pirates-par.server";
 import { refreshHoleContestTopTeams, splitContestPayout } from "@/lib/finalize-hole-contests";
 import {
   getActivePar3Contests,
@@ -72,6 +73,8 @@ export async function savePar3ContestResults(
   });
 
   if (!round) throw new Error("Round not found");
+  // Pirate's Par pays closest-to-pin from a donated pot and keeps trip money off season stats.
+  if (round.formatId === PIRATES_PAR_FORMAT_ID) return savePiratesParCtpResults(roundId, results);
   if (round.status !== "FINISHED") {
     throw new Error("Par 3 contest winners can only be entered after the round");
   }

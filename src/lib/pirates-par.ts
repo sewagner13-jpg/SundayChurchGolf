@@ -30,6 +30,8 @@ export interface PiratesParConfig {
   skinsPot: number;
   /** Daily net skins pot (donated, not part of the buy-in) */
   netSkinsPot: number;
+  /** Daily closest-to-pin pot (donated), split across the day's par-3 contests */
+  ctpPot: number;
   /** Trip individual prizes by place, e.g. [300, 200, 100] */
   tripPrizes: number[];
 }
@@ -43,6 +45,7 @@ export const DEFAULT_PIRATES_PAR_CONFIG: PiratesParConfig = {
   teamPrizes: [500, 100],
   skinsPot: 266.67,
   netSkinsPot: 125,
+  ctpPot: 160,
   tripPrizes: [300, 200, 100],
 };
 
@@ -104,6 +107,7 @@ export function getPiratesParConfig(
     teamPrizes: toNumberArray(raw.teamPrizes, defaults.teamPrizes),
     skinsPot: toFiniteNumber(raw.skinsPot) ?? defaults.skinsPot,
     netSkinsPot: toFiniteNumber(raw.netSkinsPot) ?? defaults.netSkinsPot,
+    ctpPot: toFiniteNumber(raw.ctpPot) ?? defaults.ctpPot,
     tripPrizes: toNumberArray(raw.tripPrizes, defaults.tripPrizes),
   };
 }
@@ -179,7 +183,7 @@ export function validatePiratesParConfig(
     errors.push(`Enter a whole-number trip handicap (-10 to 54) for every player (${missingHandicaps.length} missing or invalid).`);
   }
 
-  const amounts = [...config.teamPrizes, config.skinsPot, config.netSkinsPot, ...config.tripPrizes];
+  const amounts = [...config.teamPrizes, config.skinsPot, config.netSkinsPot, config.ctpPot, ...config.tripPrizes];
   if (amounts.some((amount) => amount < 0)) errors.push("Prize amounts cannot be negative.");
 
   return errors;

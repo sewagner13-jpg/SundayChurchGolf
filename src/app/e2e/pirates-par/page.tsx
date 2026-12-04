@@ -7,6 +7,7 @@ import {
   getPiratesParConfig,
 } from "@/lib/pirates-par";
 import { addNetSkinsPayouts, computeNetSkins } from "@/lib/pirates-par-net-skins";
+import { addCtpPayouts, computeCtp } from "@/lib/pirates-par-ctp";
 
 // Sea Island Day 1 lineup from the trip sheet.
 const LINEUP: Array<[string, number, number]> = [
@@ -43,6 +44,17 @@ function buildStandingsView() {
     })
   );
   const day = computePiratesParDay({ config, teams, playerScores, holePars: PARS });
+  const ctp = computeCtp(
+    {
+      par3Contest: {
+        enabled: true,
+        holes: [3, 6, 11, 15].map((holeNumber) => ({ holeNumber, contestType: "CLOSEST_TO_PIN", payoutTarget: "PLAYER" })),
+        results: [{ holeNumber: 3, winnerPlayerId: "tony" }, { holeNumber: 6, winnerPlayerId: "dave" }],
+      },
+    },
+    config.ctpPot,
+    ids
+  );
   const netSkins = computeNetSkins({
     playerIds: ids,
     playerScores,
@@ -56,9 +68,10 @@ function buildStandingsView() {
     config,
     day,
     names: Object.fromEntries(LINEUP.map(([name]) => [name.toLowerCase(), name])),
-    payouts: Object.fromEntries(addNetSkinsPayouts(calculatePiratesParPlayerPayouts(day, { refundIfNoSkins: false }), netSkins)),
+    payouts: Object.fromEntries(addCtpPayouts(addNetSkinsPayouts(calculatePiratesParPlayerPayouts(day, { refundIfNoSkins: false }), netSkins), ctp)),
     skinsCarryIn: 0,
     netSkins,
+    ctp,
   };
 }
 

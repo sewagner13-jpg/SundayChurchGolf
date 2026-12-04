@@ -54,6 +54,10 @@ test("Pirate's Par standings show team net places, low net, and scratch skins", 
     await expect(standings.getByTestId("pirates-par-scratch-skins").getByText(`Hole ${hole} · ${winner}`, { exact: true })).toBeVisible();
   }
   await expect(standings.getByTestId("pirates-par-net-skins")).toContainText("Net skins · $125 donated pot");
+  const ctp = standings.getByTestId("pirates-par-ctp");
+  await expect(ctp).toContainText("Closest to pin · $160 donated pot");
+  await expect(ctp.getByText("Hole 3 · Tony", { exact: true })).toBeVisible();
+  await expect(ctp.getByText("Hole 11 · winner not entered", { exact: true })).toBeVisible();
   await expect(standings.getByText("Projected day payouts")).toBeVisible();
 });
 

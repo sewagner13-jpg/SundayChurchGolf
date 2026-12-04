@@ -154,6 +154,22 @@ export function PiratesParStandingsView({ view }: { view: PiratesParRoundView })
         )}
       </div>
 
+      <div data-testid="pirates-par-ctp">
+        <p className="mb-2 text-sm font-semibold text-amber-300">Closest to pin · {money(view.ctp.pot)} donated pot</p>
+        {view.ctp.holes.length === 0 ? (
+          <p className="text-sm text-slate-400">No par-3 contests set for this round</p>
+        ) : (
+          <ul className="space-y-1 text-sm">
+            {view.ctp.holes.map((hole) => (
+              <li key={hole.holeNumber} className="flex justify-between rounded bg-slate-800 px-3 py-1.5">
+                <span>Hole {hole.holeNumber} · {hole.winnerPlayerId ? name(hole.winnerPlayerId) : "winner not entered"}</span>
+                <span className="text-slate-300">{hole.winnerPlayerId ? money(hole.value) : "–"}</span>
+              </li>
+            ))}
+          </ul>
+        )}
+      </div>
+
       {paid.length > 0 && day.complete && (
         <div>
           <p className="mb-2 text-sm font-semibold text-amber-300">{finished ? "Day payouts" : "Projected day payouts"}</p>

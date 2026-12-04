@@ -14,6 +14,9 @@ import {
 } from "@/lib/pirates-par";
 import { computeTripStandings } from "@/lib/pirates-par-trip";
 import { addNetSkinsPayouts, computeNetSkins, type NetSkinsResult } from "@/lib/pirates-par-net-skins";
+import { addCtpPayouts, computeCtp, type CtpResult } from "@/lib/pirates-par-ctp";
+import { Prisma } from "@prisma/client";
+import type { Par3HoleContestResult } from "@/lib/par3-contests";
 
 export { PIRATES_PAR_FORMAT_ID };
 
@@ -112,6 +115,7 @@ export interface PiratesParRoundView {
   payouts: Record<string, number>;
   skinsCarryIn: number;
   netSkins: NetSkinsResult;
+  ctp: CtpResult;
 }
 
 export async function loadPiratesParRoundView(roundId: string): Promise<PiratesParRoundView | null> {
@@ -123,9 +127,17 @@ export async function loadPiratesParRoundView(roundId: string): Promise<PiratesP
   const skinsCarryIn = carryInFor(round, tripRounds);
   const day = computeRoundDay(round, skinsCarryIn);
   const netSkins = computeRoundNetSkins(round, config);
-  const payouts = addNetSkinsPayouts(
-    calculatePiratesParPlayerPayouts(day, { refundIfNoSkins: config.dayNumber >= config.totalDays }),
-    netSkins
+  const ctp = computeCtp(
+    asConfigRecord(round.formatConfig),
+    config.ctpPot,
+    round.teams.flatMap((team) => team.roundPlayers.map((roundPlayer) => roundPlayer.playerId))
+  );
+  const payouts = addCtpPayouts(
+    addNetSkinsPayouts(
+      calculatePiratesParPlayerPayouts(day, { refundIfNoSkins: config.dayNumber >= config.totalDays }),
+      netSkins
+    ),
+    ctp
   );
   return {
     roundId: round.id,
@@ -136,6 +148,7 @@ export async function loadPiratesParRoundView(roundId: string): Promise<PiratesP
     payouts: Object.fromEntries(payouts),
     skinsCarryIn,
     netSkins,
+    ctp,
   };
 }
 
@@ -182,6 +195,56 @@ async function assertTripDayCanFinish(roundId: string): Promise<void> {
   await assertTripDayEditable(roundId);
 }
 
+type TeamsWithPlayers = Array<{ id: string; roundPlayers: Array<{ id: string; playerId: string }> }>;
+
+/** Overwrite a day's recorded payouts from the computed view. Never touches season stats. */
+async function writeDayPayouts(tx: Prisma.TransactionClient, teams: TeamsWithPlayers, view: PiratesParRoundView) {
+  const placeByTeam = new Map(view.day.teams.map((team) => [team.teamId, team.place]));
+  for (const team of teams) {
+    const isTop = placeByTeam.get(team.id) === 1;
+    let teamTotal = new Decimal(0);
+    for (const roundPlayer of team.roundPlayers) {
+      const payout = new Decimal((view.payouts[roundPlayer.playerId] ?? 0).toFixed(2));
+      teamTotal = teamTotal.add(payout);
+      await tx.roundPlayer.update({
+        where: { id: roundPlayer.id },
+        data: { payoutAmount: payout, wasOnTopPayingTeam: isTop },
+      });
+    }
+    await tx.team.update({ where: { id: team.id }, data: { totalPayout: teamTotal, isTopPayingTeam: isTop } });
+  }
+}
+
+/**
+ * Save closest-to-pin winners for a finished Pirate's Par day and re-settle
+ * that day's payouts from the donated pot. No season-stat writes.
+ */
+export async function savePiratesParCtpResults(roundId: string, results: Par3HoleContestResult[]): Promise<void> {
+  const round = await prisma.round.findUniqueOrThrow({
+    where: { id: roundId },
+    include: { teams: { include: { roundPlayers: true } } },
+  });
+  if (round.status !== "FINISHED") throw new Error("Closest-to-pin winners can only be entered after the round");
+  const formatConfig = asConfigRecord(round.formatConfig) ?? {};
+  const par3 = (formatConfig.par3Contest ?? {}) as Record<string, unknown>;
+  const roundPlayerIds = new Set(round.teams.flatMap((team) => team.roundPlayers.map((rp) => rp.playerId)));
+  const cleaned = results.map((result) => ({
+    holeNumber: result.holeNumber,
+    winnerPlayerId: result.winnerPlayerId && roundPlayerIds.has(result.winnerPlayerId) ? result.winnerPlayerId : null,
+    payoutTarget: "PLAYER" as const,
+  }));
+  await prisma.round.update({
+    where: { id: roundId },
+    data: { formatConfig: { ...formatConfig, par3Contest: { ...par3, results: cleaned } } as unknown as Prisma.InputJsonValue },
+  });
+  const view = await loadPiratesParRoundView(roundId);
+  if (!view) throw new Error("Pirate's Par round not found");
+  await prisma.$transaction(async (tx) => writeDayPayouts(tx, round.teams, view));
+  for (const path of [`/rounds/${roundId}/summary`, `/rounds/${roundId}/final-payouts`, "/trips"]) {
+    revalidatePath(path);
+  }
+}
+
 export async function finishPiratesParRound(roundId: string): Promise<void> {
   await assertTripDayCanFinish(roundId);
   const view = await loadPiratesParRoundView(roundId);
@@ -201,26 +264,9 @@ export async function finishPiratesParRound(roundId: string): Promise<void> {
     throw new Error("Every player needs a score on all 18 holes before finishing.");
   }
 
-  const placeByTeam = new Map(view.day.teams.map((team) => [team.teamId, team.place]));
-
   await prisma.$transaction(async (tx) => {
     await tx.holeResult.deleteMany({ where: { roundId } });
-    for (const team of round.teams) {
-      const isTop = placeByTeam.get(team.id) === 1;
-      let teamTotal = new Decimal(0);
-      for (const roundPlayer of team.roundPlayers) {
-        const payout = new Decimal((view.payouts[roundPlayer.playerId] ?? 0).toFixed(2));
-        teamTotal = teamTotal.add(payout);
-        await tx.roundPlayer.update({
-          where: { id: roundPlayer.id },
-          data: { payoutAmount: payout, wasOnTopPayingTeam: isTop },
-        });
-      }
-      await tx.team.update({
-        where: { id: team.id },
-        data: { totalPayout: teamTotal, isTopPayingTeam: isTop },
-      });
-    }
+    await writeDayPayouts(tx, round.teams, view);
     // Trip money stays off the Sunday season stats; no SeasonPlayerStat writes here.
     await tx.round.update({
       where: { id: roundId },
