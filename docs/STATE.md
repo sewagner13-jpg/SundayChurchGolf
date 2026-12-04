@@ -28,7 +28,7 @@ New JavaScript, TypeScript, and TSX source files are capped at 500 lines. The ch
 
 ## Operating Mode
 
-- Active ticket: `SCG-004` — phone scoring validated locally; attended release pending.
+- Active ticket: `SCG-012` — Pirate's Par trip game; owner-approved release 2026-12-03 (`docs/tickets/SCG-012-pirates-par-trip-game.md`).
 - Last completed ticket: `SCG-003` - Yellow Ball handicap map.
 - Outcome: teams can compare every player's relative handicap shots by hole while choosing and using the Yellow Ball order.
 - Branch of truth: `main`.
