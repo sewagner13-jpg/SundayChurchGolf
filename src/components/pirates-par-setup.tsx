@@ -247,6 +247,13 @@ export function PiratesParSetup({
         </div>
       )}
 
+      {teams.length > 1 && new Set(teams.map((team) => team.playerIds.length)).size > 1 && (
+        <p className="rounded border border-amber-400 bg-white px-3 py-2 text-sm text-amber-900">
+          Teams are uneven ({teams.map((team) => team.playerIds.length).join("/")}). Team net adds every
+          player&apos;s net, so a smaller team posts a lower total. Even the teams up if you can.
+        </p>
+      )}
+
       <OperatorActionButton
         label={hasTeams ? "Save Lineup" : "Create Teams"}
         busyLabel="Saving lineup…"

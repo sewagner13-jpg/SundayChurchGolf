@@ -8,14 +8,12 @@ import { Prisma, RoundStatus, VisibilityMode, BlindRevealMode } from "@prisma/cl
 import { validateEvenTeams } from "@/lib/scoring-engine";
 import { getActivePar3Contests, getPar3ContestConfig, getPar3ContestParticipantIds } from "@/lib/par3-contests";
 import { PIRATES_PAR_FORMAT_ID, getMaxPlayersForFormat, isSeasonStatsExcludedFormat, validatePiratesParConfig } from "@/lib/pirates-par";
+import { assertTripDayEditable } from "@/lib/pirates-par.server";
 import {
   SUNDAY_CHURCH_HOLE_GAMES_FORMAT_ID,
   validateSundayChurchHoleGamesConfig,
 } from "@/lib/sunday-church-hole-games";
-import {
-  SUNDAY_CHURCH_SIMON_SAYS_FORMAT_ID,
-  validateSundayChurchSimonSaysConfig,
-} from "@/lib/sunday-church-simon-says";
+import { SUNDAY_CHURCH_SIMON_SAYS_FORMAT_ID, validateSundayChurchSimonSaysConfig } from "@/lib/sunday-church-simon-says";
 import {
   CROSS_FOURSOME_66618_FORMAT_ID,
   getCrossFoursome66618StartConfig, assertCrossFoursome66618LiveConfigChange,
@@ -305,9 +303,8 @@ export async function deleteRound(id: string) {
   });
 
   if (!round) throw new Error("Round not found");
-  if (round.status === "LIVE") {
-    throw new Error("Cannot delete a round that is currently LIVE. Finish it first.");
-  }
+  if (round.status === "LIVE") throw new Error("Cannot delete a round that is currently LIVE. Finish it first.");
+  if (round.status === "FINISHED") await assertTripDayEditable(id);
 
   // If FINISHED, we need to reverse the season stats (trip formats never wrote any)
   if (round.status === "FINISHED" && !isSeasonStatsExcludedFormat(round.formatId)) {
@@ -368,9 +365,8 @@ export async function reopenRound(id: string, unlockCode: string) {
   if (!round.lockCode) {
     throw new Error("This round cannot be reopened because it has no lock code");
   }
-  if (round.lockCode !== unlockCode) {
-    throw new Error("Invalid lock code");
-  }
+  if (round.lockCode !== unlockCode) throw new Error("Invalid lock code");
+  await assertTripDayEditable(id);
 
   // Reverse the season stats that were added when the round was finished
   const year = round.date.getFullYear();

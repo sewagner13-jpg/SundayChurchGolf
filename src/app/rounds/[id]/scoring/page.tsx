@@ -3692,7 +3692,7 @@ export default function LiveScoringPage({
 
             {liveLeaderboard.mode === "cross_match" && <CrossMatchStandings matches={liveLeaderboard.matches ?? []} currentHole={currentHole} hidden={liveLeaderboard.matchesHidden} netScoring={isCrossThreesomeRound || getCrossFoursome66618Config(round.formatConfig).scoreMode === "best_net_ball"} />}
             {liveLeaderboard.mode !== "cross_match" && <div className="mt-4 space-y-2">
-              {liveLeaderboard.entries.map((entry, index) => (
+              {(formatDefinition?.id === PIRATES_PAR_FORMAT_ID ? [] : liveLeaderboard.entries).map((entry, index) => (
                 <div
                   key={entry.teamId}
                   className={`rounded-lg border px-3 py-3 ${
