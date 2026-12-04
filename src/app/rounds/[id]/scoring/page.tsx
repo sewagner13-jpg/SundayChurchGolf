@@ -3809,7 +3809,7 @@ export default function LiveScoringPage({
             </div>
 
             <div className="mt-4 space-y-2">
-              {liveLeaderboard.entries.map((entry, index) => (
+              {(formatDefinition?.id === PIRATES_PAR_FORMAT_ID ? [] : liveLeaderboard.entries).map((entry, index) => (
                 <div
                   key={entry.teamId}
                   className={`rounded-lg border px-3 py-3 ${

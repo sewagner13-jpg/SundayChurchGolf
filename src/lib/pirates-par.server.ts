@@ -120,7 +120,51 @@ export async function loadPiratesParRoundView(roundId: string): Promise<PiratesP
   };
 }
 
+async function loadTripContext(roundId: string) {
+  const rounds = await findPiratesParRounds();
+  const round = rounds.find((candidate) => candidate.id === roundId);
+  if (!round) return null;
+  const others = rounds
+    .filter((candidate) => candidate.id !== round.id && tripKeyOf(candidate) === tripKeyOf(round))
+    .map((other) => ({ other, dayNumber: getPiratesParConfig(asConfigRecord(other.formatConfig)).dayNumber }));
+  return { round, dayNumber: getPiratesParConfig(asConfigRecord(round.formatConfig)).dayNumber, others };
+}
+
+/**
+ * Days must settle in order: skins rollover and trip standings depend on
+ * earlier days, so an earlier day cannot change once a later day is final.
+ */
+export async function assertTripDayEditable(roundId: string): Promise<void> {
+  const context = await loadTripContext(roundId);
+  if (!context) return;
+  const laterFinal = context.others.find(
+    ({ other, dayNumber }) => dayNumber > context.dayNumber && other.status === "FINISHED"
+  );
+  if (laterFinal) {
+    throw new Error(
+      `Day ${laterFinal.dayNumber} of this trip is already final. Reopen Day ${laterFinal.dayNumber} before changing Day ${context.dayNumber}.`
+    );
+  }
+}
+
+async function assertTripDayCanFinish(roundId: string): Promise<void> {
+  const context = await loadTripContext(roundId);
+  if (!context) throw new Error("Pirate's Par round not found");
+  const duplicate = context.others.find(({ dayNumber }) => dayNumber === context.dayNumber);
+  if (duplicate) {
+    throw new Error(`Another round in this trip is also Day ${context.dayNumber}. Fix the day numbers before finishing.`);
+  }
+  const unfinishedEarlier = context.others
+    .filter(({ other, dayNumber }) => dayNumber < context.dayNumber && other.status !== "FINISHED")
+    .sort((a, b) => a.dayNumber - b.dayNumber)[0];
+  if (unfinishedEarlier) {
+    throw new Error(`Finish Day ${unfinishedEarlier.dayNumber} before finishing Day ${context.dayNumber}.`);
+  }
+  await assertTripDayEditable(roundId);
+}
+
 export async function finishPiratesParRound(roundId: string): Promise<void> {
+  await assertTripDayCanFinish(roundId);
   const view = await loadPiratesParRoundView(roundId);
   if (!view) throw new Error("Pirate's Par round not found");
   if (view.status !== "LIVE") throw new Error("Can only finish rounds in LIVE status");
