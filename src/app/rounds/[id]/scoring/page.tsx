@@ -3795,7 +3795,7 @@ export default function LiveScoringPage({
           />
           <div className="relative bg-white rounded-lg shadow-xl p-4 max-w-md w-full mx-4 max-h-[80vh] overflow-y-auto">
             {formatDefinition?.id === PIRATES_PAR_FORMAT_ID && <PiratesParStandings roundId={id} />}
-            <div className="flex items-start justify-between gap-4">
+            <div className={formatDefinition?.id === PIRATES_PAR_FORMAT_ID ? "hidden" : "flex items-start justify-between gap-4"}>
               <div>
                 <h2 className="text-lg font-bold">{liveLeaderboard.title}</h2>
                 <p className="text-xs text-gray-500">{liveLeaderboard.scoringLabel}</p>
