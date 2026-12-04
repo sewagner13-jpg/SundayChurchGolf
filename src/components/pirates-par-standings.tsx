@@ -109,7 +109,7 @@ export function PiratesParStandingsView({ view }: { view: PiratesParRoundView })
         </div>
       )}
 
-      <div>
+      <div data-testid="pirates-par-scratch-skins">
         <p className="mb-2 text-sm font-semibold text-amber-300">
           Scratch skins · {money(day.skinsPot)} pot{view.skinsCarryIn > 0 ? ` (incl. ${money(view.skinsCarryIn)} rolled in)` : ""}
         </p>
