@@ -173,10 +173,10 @@ export function validatePiratesParConfig(
 
   const missingHandicaps = roundPlayerIds.filter((playerId) => {
     const handicap = config.handicaps[playerId];
-    return handicap === undefined || handicap < -10 || handicap > 54;
+    return handicap === undefined || !Number.isInteger(handicap) || handicap < -10 || handicap > 54;
   });
   if (missingHandicaps.length > 0) {
-    errors.push(`Enter a trip handicap (-10 to 54) for every player (${missingHandicaps.length} missing).`);
+    errors.push(`Enter a whole-number trip handicap (-10 to 54) for every player (${missingHandicaps.length} missing or invalid).`);
   }
 
   const amounts = [...config.teamPrizes, config.skinsPot, config.netSkinsPot, ...config.tripPrizes];
