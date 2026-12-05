@@ -22,7 +22,7 @@ import { SundayChurchYellowBallScoring } from "@/components/sunday-church-yellow
 import { SundayChurchYellowBallGrid } from "@/components/sunday-church-yellow-ball-grid";
 import { getPlayerScores, upsertPlayerScoresForHole } from "@/actions/player-scores";
 import { PiratesParStandings } from "@/components/pirates-par-standings";
-import { PIRATES_PAR_FORMAT_ID } from "@/lib/pirates-par";
+import { getStartEventHandicapIndex, PIRATES_PAR_FORMAT_ID } from "@/lib/pirates-par";
 import {
   acknowledgeImportantMessage,
   getRoundChat,
@@ -932,6 +932,11 @@ export default function LiveScoringPage({
   const lockedHandicapIndexes = Object.fromEntries(
     round?.roundPlayers.map((player) => [player.playerId, player.eventHandicapIndex]) ?? []
   );
+  // Pirate's Par: full trip handicaps (flyer), shown as shots per hole for net skins.
+  const isPiratesParRound = (formatDefinition?.id ?? round?.formatId) === PIRATES_PAR_FORMAT_ID;
+  const showPlayerShots = usesNetHandicapScoring || isPiratesParRound;
+  const shotHandicapMode = isPiratesParRound ? "full" : isCrossFoursomeRound ? getCrossFoursome66618Config(round?.formatConfig).handicapMode : "relative";
+  const shotHandicapIndexes = isPiratesParRound ? Object.fromEntries(round?.roundPlayers.map((player) => [player.playerId, getStartEventHandicapIndex(PIRATES_PAR_FORMAT_ID, round.formatConfig as Record<string, unknown> | null, player.playerId, player.eventHandicapIndex)]) ?? []) : lockedHandicapIndexes;
   const livePar3DraftConfig = getPar3ContestConfig(
     liveFormatConfigDraft as Record<string, unknown>
   );
@@ -2125,15 +2130,15 @@ export default function LiveScoringPage({
                 {myTeamScore.players.map((p) => p.name).join(", ")}
               </p>
 
-              {usesNetHandicapScoring && myTeam && (
+              {showPlayerShots && myTeam && (
                 <details className="mb-4 rounded-lg border border-emerald-200">
                   <summary className="min-h-12 cursor-pointer px-3 py-3 text-sm font-semibold text-emerald-900">Full stroke allocation (18 holes)</summary>
-                <HandicapStrokeCard handicapMode={isCrossFoursomeRound ? getCrossFoursome66618Config(round.formatConfig).handicapMode : "relative"}
+                <HandicapStrokeCard handicapMode={shotHandicapMode} strokeDisplay={isPiratesParRound ? "dots" : "number"}
                   players={myTeam.roundPlayers.map((player) => ({
                     playerId: player.playerId,
                     name: player.player.nickname || player.player.fullName,
                   }))}
-                  playerHandicapIndexes={lockedHandicapIndexes}
+                  playerHandicapIndexes={shotHandicapIndexes}
                   holes={round.course.holes}
                   currentHole={currentHole}
                 />
@@ -2337,11 +2342,11 @@ export default function LiveScoringPage({
                         <div className="flex items-start justify-between gap-4">
                           <div className="min-w-0 flex-1">
                             <p className="break-words font-semibold text-black">{input.name}</p>
-                            {usesNetHandicapScoring && (
-                              <HandicapPlayerScoreDetails handicapMode={isCrossFoursomeRound ? getCrossFoursome66618Config(round.formatConfig).handicapMode : "relative"}
+                            {showPlayerShots && (
+                              <HandicapPlayerScoreDetails handicapMode={shotHandicapMode}
                                 playerId={input.playerId}
                                 grossScore={input.grossScore}
-                                playerHandicapIndexes={lockedHandicapIndexes}
+                                playerHandicapIndexes={shotHandicapIndexes}
                                 handicapRank={holeData.handicapRank}
                               />
                             )}
