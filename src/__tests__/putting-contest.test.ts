@@ -4,9 +4,11 @@ import assert from "node:assert/strict";
 import {
   computePuttingResult,
   createPuttingContestData,
+  drawNextPuttingTeam,
   drawPuttingTeams,
   puttingPlacePrizes,
   setPuttingScore,
+  undrawnPlayers,
   validatePuttingContestData,
   type PuttingContestData,
 } from "@/lib/putting-contest";
@@ -110,4 +112,22 @@ test("score entry validates team, hole and strokes; null clears", () => {
   assert.equal(set.scores["1"][4], 3);
   assert.equal(set.scores["1"].length, 18);
   assert.equal(setPuttingScore(set, 1, 5, null).scores["1"][4], null);
+});
+
+test("draw one team at a time: early teams can score while the hat still has players", () => {
+  let data: PuttingContestData = createPuttingContestData({ playerIds: PLAYERS });
+  const random = seeded(99);
+  const first = drawNextPuttingTeam(data, random);
+  data = { ...data, teams: [first] };
+  assert.equal(first.teamNumber, 1);
+  assert.equal(undrawnPlayers(data).length, 14);
+  // Team 1 tees off and posts a score before Team 2 is drawn.
+  data = setPuttingScore(data, 1, 1, 2);
+  assert.equal(computePuttingResult(data).teams[0].place, 1);
+  assert.throws(() => setPuttingScore(data, 2, 1, 2), /Team not found/);
+  for (let i = 0; i < 7; i++) data = { ...data, teams: [...data.teams, drawNextPuttingTeam(data, random)] };
+  assert.deepEqual(data.teams.map((t) => t.teamNumber), [1, 2, 3, 4, 5, 6, 7, 8]);
+  assert.deepEqual(data.teams.flatMap((t) => t.playerIds).sort(), [...PLAYERS].sort());
+  assert.equal(undrawnPlayers(data).length, 0);
+  assert.throws(() => drawNextPuttingTeam(data, random), /already on a team/);
 });

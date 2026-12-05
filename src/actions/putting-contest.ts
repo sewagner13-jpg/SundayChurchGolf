@@ -7,9 +7,10 @@ import { prisma } from "@/lib/db";
 import {
   computePuttingResult,
   createPuttingContestData,
-  drawPuttingTeams,
+  drawNextPuttingTeam,
   hasAnyScore,
   setPuttingScore,
+  undrawnPlayers,
   validatePuttingContestData,
   type PuttingContestData,
   type PuttingTeam,
@@ -86,19 +87,40 @@ export async function createPuttingContest(input: {
   return created.id;
 }
 
-/** Random draw on the server (crypto RNG). Allowed again until the first score is in. */
-export async function drawPuttingContestTeams(id: string, lockCode: string): Promise<PuttingTeam[]> {
-  const saved = await mutateContest(id, (row) => {
+/**
+ * Draw the next `count` teams (crypto RNG) from players still in the hat.
+ * Teams already drawn keep playing and scoring while the draw goes on.
+ */
+export async function drawNextPuttingTeams(id: string, lockCode: string, count = 1): Promise<PuttingTeam[]> {
+  let drawn: PuttingTeam[] = [];
+  await mutateContest(id, (row) => {
     checkCode(row.lockCode, lockCode);
     if (row.status === "FINISHED") throw new Error("Contest is finished");
-    if (hasAnyScore(row.data)) throw new Error("Scores are in. Teams can no longer be redrawn.");
-    const teams = drawPuttingTeams(row.data.playerIds, () => randomInt(0, 1_000_000) / 1_000_000);
+    let data = row.data;
+    drawn = [];
+    const random = () => randomInt(0, 1_000_000) / 1_000_000;
+    while (drawn.length < count && undrawnPlayers(data).length >= 2) {
+      const team = drawNextPuttingTeam(data, random);
+      drawn.push(team);
+      data = { ...data, teams: [...data.teams, team] };
+    }
+    if (drawn.length === 0) throw new Error("Everyone is already on a team");
     return {
       status: "DRAWN",
-      data: { ...row.data, teams, drawCount: row.data.drawCount + 1, drawnAt: new Date().toISOString() },
+      data: { ...data, drawCount: row.data.drawCount + 1, drawnAt: new Date().toISOString() },
     };
   });
-  return saved.teams;
+  return drawn;
+}
+
+/** Throw out every team and start the draw over. Only before any score is in. */
+export async function resetPuttingDraw(id: string, lockCode: string) {
+  await mutateContest(id, (row) => {
+    checkCode(row.lockCode, lockCode);
+    if (row.status === "FINISHED") throw new Error("Contest is finished");
+    if (hasAnyScore(row.data)) throw new Error("Scores are in. The draw can no longer be reset.");
+    return { status: "SETUP", data: { ...row.data, teams: [], drawnAt: null } };
+  });
 }
 
 export async function savePuttingScore(id: string, teamNumber: number, holeNumber: number, strokes: number | null) {
@@ -123,6 +145,8 @@ export async function finishPuttingContest(id: string, lockCode: string) {
   await mutateContest(id, (row) => {
     checkCode(row.lockCode, lockCode);
     if (row.status !== "DRAWN") throw new Error("Contest is not in play");
+    const left = undrawnPlayers(row.data).length;
+    if (left > 0) throw new Error(`${left} players are still in the draw`);
     const result = computePuttingResult(row.data);
     if (!result.complete) {
       const missing = result.teams.filter((team) => !team.complete).map((team) => `Team ${team.teamNumber}`);

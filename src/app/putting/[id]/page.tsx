@@ -3,7 +3,7 @@ import { notFound } from "next/navigation";
 import { AutoRefresh } from "@/components/auto-refresh";
 import { PuttingOperatorPanel } from "@/components/putting-operator-panel";
 import { PuttingScoreEntry } from "@/components/putting-score-entry";
-import { formatToPar, placeLabel } from "@/lib/putting-contest";
+import { formatToPar, placeLabel, undrawnPlayers } from "@/lib/putting-contest";
 import { loadPuttingContest } from "@/lib/putting-contest.server";
 
 export const dynamic = "force-dynamic";
@@ -19,6 +19,7 @@ export default async function PuttingContestPage({ params }: { params: Promise<{
   const { data, result, names } = contest;
   const name = (playerId: string) => names[playerId] ?? "?";
   const finished = contest.status === "FINISHED";
+  const inHat = undrawnPlayers(data);
 
   return (
     <div className="space-y-4">
@@ -39,7 +40,7 @@ export default async function PuttingContestPage({ params }: { params: Promise<{
         href={`/putting/${id}/draw`}
         className="block rounded-lg bg-emerald-900 px-4 py-3 text-center font-bold text-amber-300 shadow-md"
       >
-        {data.teams.length > 0 ? "Team draw show (replay)" : "Open the team draw show"}
+        {inHat.length > 0 ? "Team draw (at the tee)" : "Team draw"}
       </Link>
 
       {contest.status === "DRAWN" && (
@@ -98,10 +99,13 @@ export default async function PuttingContestPage({ params }: { params: Promise<{
       )}
 
 
-      {contest.status === "SETUP" && (
+      {inHat.length > 0 && (
         <section className="rounded-lg bg-white p-4 shadow-md">
-          <h2 className="mb-2 font-bold">Players ({data.playerIds.length})</h2>
-          <p className="text-sm text-gray-700">{data.playerIds.map(name).join(", ")}</p>
+          <h2 className="mb-1 font-bold">Still in the draw ({inHat.length})</h2>
+          <p className="mb-1 text-xs text-gray-500">
+            {data.teams.length} of {data.playerIds.length / 2} teams drawn. This page updates on its own; your team shows up here once it is drawn.
+          </p>
+          <p className="text-sm text-gray-700">{inHat.map(name).join(", ")}</p>
         </section>
       )}
 

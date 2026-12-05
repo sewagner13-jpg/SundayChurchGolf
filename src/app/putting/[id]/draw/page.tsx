@@ -17,7 +17,7 @@ export default async function PuttingDrawPage({ params }: { params: Promise<{ id
       teams={contest.data.teams}
       names={contest.names}
       playerIds={contest.data.playerIds}
-      canRedraw={contest.status !== "FINISHED" && !hasAnyScore(contest.data)}
+      canReset={contest.status !== "FINISHED" && !hasAnyScore(contest.data)}
     />
   );
 }

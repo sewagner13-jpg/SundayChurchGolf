@@ -78,6 +78,31 @@ export function drawPuttingTeams(playerIds: string[], random: () => number): Put
   return teams;
 }
 
+/** Players not yet on a team. */
+export function undrawnPlayers(data: Pick<PuttingContestData, "playerIds" | "teams">): string[] {
+  const drawn = new Set(data.teams.flatMap((team) => team.playerIds));
+  return data.playerIds.filter((playerId) => !drawn.has(playerId));
+}
+
+/**
+ * Draw the next team at random from players still in the hat, so teams can
+ * be called one at a time at the tee while earlier teams start playing.
+ */
+export function drawNextPuttingTeam(
+  data: Pick<PuttingContestData, "playerIds" | "teams">,
+  random: () => number
+): PuttingTeam {
+  const pool = undrawnPlayers(data);
+  if (pool.length < 2) throw new Error("Everyone is already on a team");
+  const picks: string[] = [];
+  for (let k = 0; k < 2; k++) {
+    const index = Math.floor(random() * pool.length);
+    picks.push(pool.splice(index, 1)[0]);
+  }
+  const teamNumber = data.teams.reduce((max, team) => Math.max(max, team.teamNumber), 0) + 1;
+  return { teamNumber, playerIds: picks };
+}
+
 export function hasAnyScore(data: PuttingContestData): boolean {
   return Object.values(data.scores).some((holes) => holes.some((s) => s !== null && s !== undefined));
 }
