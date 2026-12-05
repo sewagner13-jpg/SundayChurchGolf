@@ -22,7 +22,10 @@ export default async function PuttingPage() {
 
   return (
     <div className="space-y-4">
-      <h1 className="text-xl font-bold">Putting contests</h1>
+      <div>
+        <h1 className="text-xl font-bold">Putting contests</h1>
+        <p className="text-sm text-gray-600">Side game. Not part of tournament scoring or trip payouts.</p>
+      </div>
       {contests.length > 0 && (
         <ul className="space-y-2">
           {contests.map((contest) => (
@@ -40,7 +43,7 @@ export default async function PuttingPage() {
       <PuttingCreateForm
         players={players.map((player) => ({ id: player.id, name: player.nickname || player.fullName }))}
         defaultPlayerIds={latestTrip ? Object.keys(latestTrip.names) : []}
-        trips={trips.map((trip) => ({ key: trip.key, name: trip.tripName }))}
+        defaultName={latestTrip ? `${latestTrip.tripName} Putting Course` : "Putting Course"}
       />
     </div>
   );

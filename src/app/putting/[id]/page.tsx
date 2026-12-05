@@ -27,7 +27,7 @@ export default async function PuttingContestPage({ params }: { params: Promise<{
         <Link href="/putting" className="text-sm text-green-800 underline">All putting contests</Link>
         <h1 className="text-xl font-bold">{contest.name}</h1>
         <p className="text-sm text-gray-600">
-          Alternate shot · {data.holes} holes · par {data.parPerHole} each · pot {money(data.pot)} paid{" "}
+          Side game · alternate shot · {data.holes} holes · par {data.parPerHole} each · pot {money(data.pot)} paid{" "}
           {result.prizes.map(money).join(" / ")}
         </p>
         <p className="text-sm font-semibold">

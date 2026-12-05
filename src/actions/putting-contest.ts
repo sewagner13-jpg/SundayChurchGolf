@@ -20,7 +20,6 @@ function revalidate(id: string) {
   revalidatePath("/putting");
   revalidatePath(`/putting/${id}`);
   revalidatePath(`/putting/${id}/draw`);
-  revalidatePath("/trips/payouts");
 }
 
 /** Lock the row, apply a change to its data, and save; serializes phones saving at once. */
@@ -60,7 +59,6 @@ export async function createPuttingContest(input: {
   pot: number;
   payoutPercents: number[];
   lockCode: string;
-  tripKey: string | null;
 }): Promise<string> {
   const name = input.name.trim();
   if (!name) throw new Error("Name the contest");
@@ -81,7 +79,6 @@ export async function createPuttingContest(input: {
     data: {
       name,
       lockCode,
-      tripKey: input.tripKey || null,
       data: data as unknown as Prisma.InputJsonValue,
     },
   });

@@ -373,10 +373,7 @@ model PuttingContest {
   name      String
   status    String   @default("SETUP") // SETUP | DRAWN | FINISHED
   lockCode  String
-  tripKey   String?
-  data      Json     // players, teams, scores, money (see src/lib/putting-contest.ts)
+  data      Json     // side game only, never counted in trip money. players, teams, scores, money (see src/lib/putting-contest.ts)
   createdAt DateTime @default(now())
   updatedAt DateTime @updatedAt
-
-  @@index([tripKey])
 }

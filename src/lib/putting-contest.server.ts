@@ -11,7 +11,6 @@ export interface PuttingContestView {
   id: string;
   name: string;
   status: PuttingStatus;
-  tripKey: string | null;
   data: PuttingContestData;
   result: PuttingResult;
   names: Record<string, string>;
@@ -39,7 +38,7 @@ export async function loadPlayerNames(playerIds: string[]): Promise<Record<strin
 }
 
 function toView(
-  row: { id: string; name: string; status: string; tripKey: string | null; data: unknown; updatedAt: Date },
+  row: { id: string; name: string; status: string; data: unknown; updatedAt: Date },
   names: Record<string, string>
 ): PuttingContestView {
   const data = parsePuttingData(row.data);
@@ -47,7 +46,6 @@ function toView(
     id: row.id,
     name: row.name,
     status: row.status as PuttingStatus,
-    tripKey: row.tripKey,
     data,
     result: computePuttingResult(data),
     names,
@@ -64,17 +62,6 @@ export async function loadPuttingContest(id: string): Promise<PuttingContestView
 
 export async function listPuttingContests(): Promise<PuttingContestView[]> {
   const rows = await prisma.puttingContest.findMany({ orderBy: { createdAt: "desc" } });
-  const allIds = [...new Set(rows.flatMap((row) => parsePuttingData(row.data).playerIds))];
-  const names = await loadPlayerNames(allIds);
-  return rows.map((row) => toView(row, names));
-}
-
-/** Contests attached to a trip, for the trip payouts board. Setup-only contests are skipped. */
-export async function loadTripPuttingContests(tripKey: string): Promise<PuttingContestView[]> {
-  const rows = await prisma.puttingContest.findMany({
-    where: { tripKey, status: { in: ["DRAWN", "FINISHED"] } },
-    orderBy: { createdAt: "asc" },
-  });
   const allIds = [...new Set(rows.flatMap((row) => parsePuttingData(row.data).playerIds))];
   const names = await loadPlayerNames(allIds);
   return rows.map((row) => toView(row, names));

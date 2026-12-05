@@ -7,18 +7,17 @@ import { createPuttingContest } from "@/actions/putting-contest";
 interface Props {
   players: Array<{ id: string; name: string }>;
   defaultPlayerIds: string[];
-  trips: Array<{ key: string; name: string }>;
+  defaultName: string;
 }
 
-export function PuttingCreateForm({ players, defaultPlayerIds, trips }: Props) {
+export function PuttingCreateForm({ players, defaultPlayerIds, defaultName }: Props) {
   const router = useRouter();
-  const [name, setName] = useState(trips[0] ? `${trips[0].name} Putting Course` : "Putting Course");
+  const [name, setName] = useState(defaultName);
   const [selected, setSelected] = useState<Set<string>>(new Set(defaultPlayerIds));
   const [holes, setHoles] = useState("18");
   const [pot, setPot] = useState("400");
   const [percents, setPercents] = useState("50, 30, 20");
   const [lockCode, setLockCode] = useState("");
-  const [tripKey, setTripKey] = useState(trips[0]?.key ?? "");
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState<string | null>(null);
 
@@ -41,7 +40,6 @@ export function PuttingCreateForm({ players, defaultPlayerIds, trips }: Props) {
         pot: Number(pot),
         payoutPercents: percents.split(/[,\s/]+/).filter(Boolean).map(Number),
         lockCode,
-        tripKey: tripKey || null,
       });
       router.push(`/putting/${id}`);
     } catch (err) {
@@ -73,17 +71,7 @@ export function PuttingCreateForm({ players, defaultPlayerIds, trips }: Props) {
           <input value={percents} onChange={(e) => setPercents(e.target.value)} className={input} />
         </label>
       </div>
-      {trips.length > 0 && (
-        <label className="block text-sm">
-          <span className="mb-1 block text-gray-600">Count money on trip payouts</span>
-          <select value={tripKey} onChange={(e) => setTripKey(e.target.value)} className={input}>
-            {trips.map((trip) => (
-              <option key={trip.key} value={trip.key}>{trip.name}</option>
-            ))}
-            <option value="">Not part of a trip</option>
-          </select>
-        </label>
-      )}
+      <p className="text-xs text-gray-500">Side game. Its money is separate from the trip and tournament payouts.</p>
       <fieldset>
         <legend className="mb-1 text-sm text-gray-600">Players ({selected.size} picked, need an even number)</legend>
         <div className="grid max-h-72 grid-cols-2 gap-1 overflow-y-auto rounded border border-gray-200 p-2">
