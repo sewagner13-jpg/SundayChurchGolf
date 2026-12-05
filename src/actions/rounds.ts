@@ -7,7 +7,7 @@ import { Decimal } from "@prisma/client/runtime/library";
 import { Prisma, RoundStatus, VisibilityMode, BlindRevealMode } from "@prisma/client";
 import { validateEvenTeams } from "@/lib/scoring-engine";
 import { getActivePar3Contests, getPar3ContestConfig, getPar3ContestParticipantIds } from "@/lib/par3-contests";
-import { PIRATES_PAR_FORMAT_ID, getMaxPlayersForFormat, isSeasonStatsExcludedFormat, validatePiratesParConfig } from "@/lib/pirates-par";
+import { PIRATES_PAR_FORMAT_ID, getMaxPlayersForFormat, isSeasonStatsExcludedFormat, validatePiratesParConfig, getStartEventHandicapIndex } from "@/lib/pirates-par";
 import { assertTripDayEditable } from "@/lib/pirates-par.server";
 import {
   SUNDAY_CHURCH_HOLE_GAMES_FORMAT_ID,
@@ -749,10 +749,7 @@ export async function startRound(id: string, startingHole: 1 | 10) {
       await tx.roundPlayer.update({
         where: { id: roundPlayer.id },
         data: {
-          eventHandicapIndex:
-            roundPlayer.player.handicapIndex === null
-              ? null
-              : new Decimal(roundPlayer.player.handicapIndex),
+          eventHandicapIndex: ((value) => (value === null ? null : new Decimal(value)))(getStartEventHandicapIndex(current.formatId, current.formatConfig as Record<string, unknown> | null, roundPlayer.playerId, roundPlayer.player.handicapIndex === null ? null : Number(roundPlayer.player.handicapIndex))),
           eventHandicapLockedAt: new Date(),
         },
       });

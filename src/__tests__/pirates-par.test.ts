@@ -6,6 +6,7 @@ import {
   calculatePiratesParPlayerPayouts,
   computePiratesParDay,
   getPiratesParConfig,
+  getStartEventHandicapIndex,
   getSkinsCarryIn,
   splitCents,
   validatePiratesParConfig,
@@ -219,4 +220,12 @@ test("config validation catches missing teams, handicaps, and team-number gaps",
   assert.ok(errors.some((error) => error.includes("no gaps")));
   assert.ok(errors.some((error) => error.includes("3 missing")));
   assert.ok(errors.some((error) => error.includes("Day number")));
+});
+
+test("round start keeps trip handicaps for Pirate's Par and the index for other formats", () => {
+  const config = { piratesPar: { handicaps: { tony: 5 } } };
+  assert.equal(getStartEventHandicapIndex("pirates_par", config, "tony", 8.3), 5);
+  assert.equal(getStartEventHandicapIndex("pirates_par", config, "nobody", 8.3), 8.3);
+  assert.equal(getStartEventHandicapIndex("default-sunday-church", config, "tony", 8.3), 8.3);
+  assert.equal(getStartEventHandicapIndex("default-sunday-church", null, "tony", null), null);
 });

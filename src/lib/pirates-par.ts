@@ -91,6 +91,17 @@ export function getTripKey(date: Date, tripName: string): string {
   return `${date.getUTCFullYear()}:${tripName.trim().toLowerCase()}`;
 }
 
+/** Event handicap to lock at round start: Pirate's Par uses the trip handicap, everything else the player's index. */
+export function getStartEventHandicapIndex(
+  formatId: string,
+  formatConfig: Record<string, unknown> | null,
+  playerId: string,
+  playerIndex: number | null
+): number | null {
+  if (formatId !== PIRATES_PAR_FORMAT_ID) return playerIndex;
+  return getPiratesParConfig(formatConfig).handicaps[playerId] ?? playerIndex;
+}
+
 export function getPiratesParConfig(
   formatConfig: Record<string, unknown> | null | undefined
 ): PiratesParConfig {
