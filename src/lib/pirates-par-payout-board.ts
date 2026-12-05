@@ -10,7 +10,7 @@ import { fromCents, toCents } from "@/lib/pirates-par";
 import type { NetSkinsResult } from "@/lib/pirates-par-net-skins";
 import type { CtpResult } from "@/lib/pirates-par-ctp";
 
-export type PayoutGameKey = "team_net" | "scratch_skins" | "net_skins" | "ctp" | "skins_refund";
+export type PayoutGameKey = "team_net" | "scratch_skins" | "net_skins" | "ctp" | "skins_refund" | "putting";
 
 export interface PayoutGameLine {
   playerId: string;
@@ -53,6 +53,8 @@ export interface RollingLine {
   playerId: string;
   byDay: Record<number, number>;
   tripPrize: number;
+  /** Side events (putting contest) counted toward the trip. */
+  extra: number;
   total: number;
 }
 
@@ -139,10 +141,15 @@ export function buildPayoutBoardDay(input: PayoutBoardDayInput): PayoutBoardDay 
 }
 
 /** Running total per player across days, plus trip prizes; biggest winner first. */
-export function buildRollingTotals(days: PayoutBoardDay[], tripPrizes: Record<string, number>, playerIds: string[]): RollingLine[] {
-  const lines = new Map<string, { byDay: Record<number, number>; cents: number; tripCents: number }>();
+export function buildRollingTotals(
+  days: PayoutBoardDay[],
+  tripPrizes: Record<string, number>,
+  playerIds: string[],
+  extras: Record<string, number> = {}
+): RollingLine[] {
+  const lines = new Map<string, { byDay: Record<number, number>; cents: number; tripCents: number; extraCents: number }>();
   const ensure = (playerId: string) => {
-    const line = lines.get(playerId) ?? { byDay: {}, cents: 0, tripCents: 0 };
+    const line = lines.get(playerId) ?? { byDay: {}, cents: 0, tripCents: 0, extraCents: 0 };
     lines.set(playerId, line);
     return line;
   };
@@ -160,12 +167,16 @@ export function buildRollingTotals(days: PayoutBoardDay[], tripPrizes: Record<st
   for (const [playerId, prize] of Object.entries(tripPrizes)) {
     if (prize > 0) ensure(playerId).tripCents += toCents(prize);
   }
+  for (const [playerId, amount] of Object.entries(extras)) {
+    if (amount > 0) ensure(playerId).extraCents += toCents(amount);
+  }
   return [...lines.entries()]
     .map(([playerId, line]) => ({
       playerId,
       byDay: line.byDay,
       tripPrize: fromCents(line.tripCents),
-      total: fromCents(line.cents + line.tripCents),
+      extra: fromCents(line.extraCents),
+      total: fromCents(line.cents + line.tripCents + line.extraCents),
     }))
     .sort((a, b) => b.total - a.total || a.playerId.localeCompare(b.playerId));
 }

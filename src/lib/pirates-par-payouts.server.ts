@@ -1,8 +1,12 @@
 import { loadPiratesParRoundView, loadTrips } from "@/lib/pirates-par.server";
+import { loadTripPuttingContests } from "@/lib/putting-contest.server";
+import { placeLabel } from "@/lib/putting-contest";
+import { fromCents, toCents } from "@/lib/pirates-par";
 import {
   buildPayoutBoardDay,
   buildRollingTotals,
   type PayoutBoardDay,
+  type PayoutGame,
   type RollingLine,
 } from "@/lib/pirates-par-payout-board";
 
@@ -15,6 +19,8 @@ export interface TripPayoutBoard {
   tripPrizeLines: Array<{ playerId: string; amount: number; detail: string }>;
   rolling: RollingLine[];
   names: Record<string, string>;
+  /** Putting contests tied to this trip; money counts in the running total. */
+  putting: Array<{ id: string; name: string; final: boolean; game: PayoutGame }>;
 }
 
 /** Every trip's money by day and game. Draft days are skipped; live days are provisional. */
@@ -52,6 +58,29 @@ export async function loadTripPayoutBoards(): Promise<TripPayoutBoard[]> {
         amount: line.prize,
         detail: `${line.place}${line.tiedWith > 1 ? "T" : ""} · ${line.total} net`,
       }));
+    const contests = await loadTripPuttingContests(trip.key);
+    const extras: Record<string, number> = {};
+    const putting = contests.map((contest) => {
+      for (const [playerId, amount] of Object.entries(contest.result.payouts)) {
+        extras[playerId] = fromCents(toCents(extras[playerId] ?? 0) + toCents(amount));
+      }
+      const lines = contest.result.teams
+        .filter((team) => team.prize > 0)
+        .flatMap((team) =>
+          team.playerIds.map((playerId, index) => ({
+            playerId,
+            amount: team.prizePerPlayer[index] ?? 0,
+            detail: `${placeLabel(team.place, team.tiedWith)} · Team ${team.teamNumber}`,
+          }))
+        );
+      return {
+        id: contest.id,
+        name: contest.name,
+        final: contest.status === "FINISHED",
+        game: { key: "putting" as const, title: contest.name, pot: contest.data.pot, lines },
+      };
+    });
+    const names = { ...Object.fromEntries(contests.flatMap((contest) => Object.entries(contest.names))), ...trip.names };
     boards.push({
       key: trip.key,
       tripName: trip.tripName,
@@ -59,8 +88,9 @@ export async function loadTripPayoutBoards(): Promise<TripPayoutBoard[]> {
       isFinal: trip.isFinal,
       days,
       tripPrizeLines,
-      rolling: buildRollingTotals(days, tripPrizes, Object.keys(trip.names)),
-      names: trip.names,
+      rolling: buildRollingTotals(days, tripPrizes, Object.keys(trip.names), extras),
+      names,
+      putting,
     });
   }
   return boards;

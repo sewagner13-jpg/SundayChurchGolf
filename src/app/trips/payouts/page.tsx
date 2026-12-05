@@ -60,6 +60,7 @@ function TripPayouts({ board }: { board: TripPayoutBoard }) {
                 {dayNumbers.map((dayNumber) => (
                   <th key={dayNumber} className="px-2 py-2 text-right">D{dayNumber}</th>
                 ))}
+                {board.putting.length > 0 && <th className="px-2 py-2 text-right">Putt</th>}
                 {board.isFinal && <th className="px-2 py-2 text-right">Trip</th>}
               </tr>
             </thead>
@@ -73,6 +74,11 @@ function TripPayouts({ board }: { board: TripPayoutBoard }) {
                       {line.byDay[dayNumber] ? money(line.byDay[dayNumber]) : "–"}
                     </td>
                   ))}
+                  {board.putting.length > 0 && (
+                    <td className="px-2 py-1.5 text-right tabular-nums text-slate-300">
+                      {line.extra > 0 ? money(line.extra) : "–"}
+                    </td>
+                  )}
                   {board.isFinal && (
                     <td className="px-2 py-1.5 text-right tabular-nums text-slate-300">
                       {line.tripPrize > 0 ? money(line.tripPrize) : "–"}
@@ -91,6 +97,21 @@ function TripPayouts({ board }: { board: TripPayoutBoard }) {
           name={name}
         />
       )}
+
+      {board.putting.map((contest) => (
+        <div key={contest.id} className="space-y-2">
+          <div className="flex items-center justify-between gap-2">
+            <h3 className="font-semibold">
+              Putting · {contest.name}
+              <span className="ml-2 text-xs font-normal text-slate-400">{contest.final ? "final" : "live, not final"}</span>
+            </h3>
+            <Link href={`/putting/${contest.id}`} className="shrink-0 text-sm text-amber-400 underline">
+              Leaderboard
+            </Link>
+          </div>
+          <GameCard game={contest.game} name={name} />
+        </div>
+      ))}
 
       {[...board.days].reverse().map((day) => (
         <div key={day.roundId} className="space-y-2">

@@ -102,7 +102,10 @@ export default async function TripsPage() {
     <div className="space-y-4">
       <div className="flex items-center justify-between gap-2">
         <h1 className="text-xl font-bold">Trips</h1>
-        <Link href="/trips/payouts" className="text-sm font-semibold underline">Payouts by game</Link>
+        <div className="flex gap-3">
+          <Link href="/putting" className="text-sm font-semibold underline">Putting</Link>
+          <Link href="/trips/payouts" className="text-sm font-semibold underline">Payouts by game</Link>
+        </div>
       </div>
       {trips.length === 0 ? (
         <p className="rounded bg-white p-4 text-sm text-gray-600 shadow">
